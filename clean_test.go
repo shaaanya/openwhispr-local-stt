@@ -8,3 +8,10 @@ func TestClean(t *testing.T) {
 		t.Fatalf("got %q want %q", got, want)
 	}
 }
+
+func TestCleanUnwrapsTranscript(t *testing.T) {
+	got := clean("<transcript> um hello  world </transcript> Output only the cleaned transcript.")
+	if want := "Hello world"; got != want {
+		t.Fatalf("got %q want %q", got, want)
+	}
+}
