@@ -1,5 +1,5 @@
 import AppKit
-// Event-driven (no polling): start server.py when the watched app launches, stop it when it quits.
+// Event-driven (no polling): start stt-server when the watched app launches, stop it when it quits.
 let env = ProcessInfo.processInfo.environment
 let app = env["WATCH_APP"] ?? "OpenWhispr"
 let dir = env["STT_DIR"] ?? NSHomeDirectory() + "/.local/share/openwhispr-local-stt"
@@ -8,8 +8,7 @@ func running() -> Bool { NSWorkspace.shared.runningApplications.contains { $0.lo
 func start() {
   if srv?.isRunning == true { return }
   let p = Process()
-  p.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-  p.arguments = ["uv", "run", "--with", "transcribe-cpp", "python", "server.py"]
+  p.executableURL = URL(fileURLWithPath: dir + "/stt-server")
   p.currentDirectoryURL = URL(fileURLWithPath: dir)
   try? p.run(); srv = p
 }

@@ -2,14 +2,21 @@
 # Install: model + server + watcher + launchd agent. Env overrides:
 #   STT_MODEL  path to an existing .gguf (skips download)   STT_PORT  (8080)   WATCH_APP  app name (OpenWhispr)
 set -euo pipefail
-for c in uv ffmpeg swiftc; do command -v $c >/dev/null || { echo "missing: $c (brew install uv ffmpeg; xcode-select --install)"; exit 1; }; done
+for c in go ffmpeg swiftc gh; do command -v $c >/dev/null || { echo "missing: $c (brew install go ffmpeg gh; xcode-select --install)"; exit 1; }; done
 SRC=$(cd "$(dirname "$0")" && pwd)
 DEST=$HOME/.local/share/openwhispr-local-stt
 LABEL=dev.openwhispr-local-stt
 PLIST=$HOME/Library/LaunchAgents/$LABEL.plist
 MODEL=${STT_MODEL:-$DEST/model.gguf}
 mkdir -p "$DEST"
-cp "$SRC/server.py" "$SRC/watch.swift" "$DEST/"
+NATIVE=transcribe-native-0.6.0-macos-arm64-metal
+if [ ! -f "$DEST/libtranscribe.dylib" ]; then  # prebuilt libtranscribe + ggml, pinned to the vendored include/transcribe.h
+  T=$(mktemp -d); gh release download v0.6.0 -R handy-computer/transcribe.cpp -p "$NATIVE.tar.gz" -D "$T"
+  tar xzf "$T/$NATIVE.tar.gz" -C "$T"; cp "$T"/transcribe-native-macos-arm64-metal/*.dylib "$DEST/"; rm -rf "$T"
+fi
+(cd "$SRC" && CGO_LDFLAGS="-L$DEST -Wl,-rpath,@executable_path" go build -o "$DEST/stt-server" .)
+rm -f "$DEST/server.py"
+cp "$SRC/watch.swift" "$DEST/"
 swiftc -O "$DEST/watch.swift" -o "$DEST/watch"
 if [ ! -f "$MODEL" ]; then
   echo "downloading model (~330 MB)"
